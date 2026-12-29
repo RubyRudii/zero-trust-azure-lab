@@ -7,11 +7,20 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "~> 4.55"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
   }
 }
 
 # The subscription comes from the ARM_SUBSCRIPTION_ID environment variable,
 # so no account details are stored in the repo.
 provider "azurerm" {
-  features {}
+  features {
+    key_vault {
+      # Purge protection blocks early purging, so destroy must not attempt it.
+      purge_soft_delete_on_destroy = false
+    }
+  }
 }

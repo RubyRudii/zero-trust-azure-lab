@@ -1,7 +1,16 @@
 # Checks the security policy against a mocked Azure provider.
 # Needs no Azure account and creates nothing. Run with: terraform test
 
-mock_provider "azurerm" {}
+mock_provider "azurerm" {
+  mock_data "azurerm_client_config" {
+    defaults = {
+      object_id = "00000000-0000-0000-0000-000000000001"
+      tenant_id = "00000000-0000-0000-0000-000000000002"
+    }
+  }
+}
+
+mock_provider "random" {}
 
 run "every_segment_denies_by_default" {
   command = plan
