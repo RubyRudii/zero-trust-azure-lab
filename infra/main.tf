@@ -10,6 +10,13 @@ locals {
   # Every connection in the lab, listed once per direction. Peered networks
   # can only talk where a pair appears here. "from" and "to" are enforced on
   # both ends: outbound on the source and inbound on the destination.
+  peerings = {
+    hub-to-app  = { from = "hub", to = "app" }
+    app-to-hub  = { from = "app", to = "hub" }
+    app-to-data = { from = "app", to = "data" }
+    data-to-app = { from = "data", to = "app" }
+  }
+
   flows = {
     mgmt-to-app-https = { from = "hub", to = "app", port = 443, priority = 100 }
     app-to-data-db    = { from = "app", to = "data", port = var.database_port, priority = 110 }
@@ -58,4 +65,22 @@ module "segment" {
       peer     = local.subnets[flow.to]
     } if flow.from == each.key
   }
+}
+
+# There is deliberately no hub-to-data peering, so management has no network
+# path to the database at all.
+resource "azurerm_virtual_network_peering" "tier" {
+  for_each = local.peerings
+
+  name                         = "peer-${each.key}"
+  resource_group_name          = azurerm_resource_group.lab.name
+  virtual_network_name         = azurerm_virtual_network.tier[each.value.from].name
+  remote_virtual_network_id    = azurerm_virtual_network.tier[each.value.to].id
+  allow_virtual_network_access = true
+  allow_forwarded_traffic      = false
+  allow_gateway_transit        = false
+  use_remote_gateways          = false
+
+  # Wait for the deny rules, so networks are never joined while still open.
+  depends_on = [module.segment]
 }
