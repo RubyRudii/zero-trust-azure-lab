@@ -1,0 +1,17 @@
+{
+  "name": "zero-trust-lab-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reports whether the lab's private, passwordless connections work.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "mssql": "^12.8.9"
+  }
+}
