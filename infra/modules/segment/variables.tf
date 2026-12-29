@@ -23,6 +23,12 @@ variable "address_prefix" {
   type        = string
 }
 
+variable "delegation" {
+  description = "Azure service that takes over the subnet, such as Microsoft.Web/serverFarms. Null for an ordinary subnet."
+  type        = string
+  default     = null
+}
+
 variable "allow_inbound" {
   description = "TCP connections allowed in. peer is the source CIDR."
   type = map(object({

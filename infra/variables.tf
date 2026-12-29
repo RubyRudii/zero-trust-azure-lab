@@ -41,12 +41,6 @@ variable "address_spaces" {
   }
 }
 
-variable "database_port" {
-  description = "The only port the app tier may use to reach the data tier. 1433 is Azure SQL; 5432 is PostgreSQL."
-  type        = number
-  default     = 1433
-}
-
 variable "tags" {
   description = "Extra tags for every resource."
   type        = map(string)
