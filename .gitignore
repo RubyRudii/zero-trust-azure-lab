@@ -1,0 +1,10 @@
+# Terraform state can contain secrets. Never commit it.
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+crash*.log
+
+# Real variable values stay local; the .example file is committed.
+*.tfvars
+!*.tfvars.example

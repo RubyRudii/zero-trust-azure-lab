@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars and edit. Every value is optional.
+prefix   = "ztlab"
+location = "eastus2"
+
+tags = {
+  environment = "lab"
+}
