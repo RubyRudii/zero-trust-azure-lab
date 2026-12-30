@@ -2,7 +2,7 @@
 
 A small Azure environment, defined in Terraform, where no connection is trusted by default.
 
-**Status: phase 2 of 6.** The segmented network now runs a web app that reaches a database and a key vault over private connections, with no passwords. User sign-in and monitoring come in later phases.
+**Status: phase 2 of 6.** The segmented network now runs a web app that reaches a database and a key vault over private connections, with no passwords. User sign-in and monitoring come in later phases. Automated tests pass, but this phase has not been deployed to Azure yet.
 
 ## Architecture
 
@@ -52,7 +52,7 @@ The app itself is small on purpose. `GET /checks` reports whether it can reach t
 - **The app gets the least access that works.** It can read one table and read secrets. It cannot write to either.
 - **The vault is empty.** Nothing in this phase needs a secret, so none is stored. The app only proves that it can reach the vault.
 - **SQL uses the Proxy connection policy.** The faster Redirect policy needs ports 1433 to 65535 open.
-- **Setup access is temporary and narrow.** Creating the database user and uploading the app need a way in, so `scripts/setup.sh` opens SQL and the web app to one IP address and closes them when it exits, even after an error. The vault never opens.
+- **Setup access is temporary and narrow.** Creating the database user and uploading the app need a way in, so `scripts/setup.sh` opens SQL and the web app to one IP address and closes them when it exits, even if the deployment stops partway. If closing fails, it says so and explains what to run. The vault never opens.
 
 ## Threat model
 
@@ -94,6 +94,13 @@ You need Terraform 1.7 or later. Test everything without an Azure account:
 ```
 
 Deploying also needs a **personal** Azure subscription where you are an Owner, and these tools: Azure CLI, [sqlcmd (Go version)](https://github.com/microsoft/go-sqlcmd), Node.js 22, `curl` and `zip`. On Windows, use WSL.
+
+Two limits can stop a new subscription:
+
+- **App Service quota.** Free trials may not allow the B1 plan. An error that mentions quota means you need a paid subscription, a quota increase or another region.
+- **SQL regions.** Some subscriptions cannot create SQL servers in busy regions.
+
+To change region, remove any partial deployment with `terraform -chdir=infra destroy`. Then copy `infra/terraform.tfvars.example` to `infra/terraform.tfvars` and edit `location`.
 
 ```bash
 az login
