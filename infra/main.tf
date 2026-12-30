@@ -4,8 +4,14 @@ locals {
     managed_by = "terraform"
   }, var.tags)
 
-  # First /24 of each network. The rest is free for later phases.
-  subnets = { for tier, cidr in var.address_spaces : tier => cidrsubnet(cidr, 8, 1) }
+  # "app" receives requests and "runtime" sends them. Azure requires separate
+  # subnets for a web app's inbound endpoint and its outbound traffic.
+  subnets = {
+    hub     = { network = "hub", cidr = cidrsubnet(var.address_spaces.hub, 8, 1), delegation = null }
+    app     = { network = "app", cidr = cidrsubnet(var.address_spaces.app, 8, 1), delegation = null }
+    runtime = { network = "app", cidr = cidrsubnet(var.address_spaces.app, 8, 2), delegation = "Microsoft.Web/serverFarms" }
+    data    = { network = "data", cidr = cidrsubnet(var.address_spaces.data, 8, 1), delegation = null }
+  }
 
   # Every connection in the lab, listed once per direction. Peered networks
   # can only talk where a pair appears here. "from" and "to" are enforced on
@@ -18,8 +24,9 @@ locals {
   }
 
   flows = {
-    mgmt-to-app-https = { from = "hub", to = "app", port = 443, priority = 100 }
-    app-to-data-db    = { from = "app", to = "data", port = var.database_port, priority = 110 }
+    mgmt-to-app-https     = { from = "hub", to = "app", port = 443, priority = 100 }
+    runtime-to-data-sql   = { from = "runtime", to = "data", port = 1433, priority = 110 }
+    runtime-to-data-vault = { from = "runtime", to = "data", port = 443, priority = 120 }
   }
 }
 
@@ -46,15 +53,16 @@ module "segment" {
   name                 = "${var.prefix}-${each.key}"
   location             = azurerm_resource_group.lab.location
   resource_group_name  = azurerm_resource_group.lab.name
-  virtual_network_name = azurerm_virtual_network.tier[each.key].name
-  address_prefix       = each.value
+  virtual_network_name = azurerm_virtual_network.tier[each.value.network].name
+  address_prefix       = each.value.cidr
+  delegation           = each.value.delegation
   tags                 = local.tags
 
   allow_inbound = {
     for name, flow in local.flows : name => {
       priority = flow.priority
       port     = flow.port
-      peer     = local.subnets[flow.from]
+      peer     = local.subnets[flow.from].cidr
     } if flow.to == each.key
   }
 
@@ -62,7 +70,7 @@ module "segment" {
     for name, flow in local.flows : name => {
       priority = flow.priority
       port     = flow.port
-      peer     = local.subnets[flow.to]
+      peer     = local.subnets[flow.to].cidr
     } if flow.from == each.key
   }
 }

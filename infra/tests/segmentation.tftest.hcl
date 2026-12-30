@@ -1,7 +1,16 @@
 # Checks the security policy against a mocked Azure provider.
 # Needs no Azure account and creates nothing. Run with: terraform test
 
-mock_provider "azurerm" {}
+mock_provider "azurerm" {
+  mock_data "azurerm_client_config" {
+    defaults = {
+      object_id = "00000000-0000-0000-0000-000000000001"
+      tenant_id = "00000000-0000-0000-0000-000000000002"
+    }
+  }
+}
+
+mock_provider "random" {}
 
 run "every_segment_denies_by_default" {
   command = plan
@@ -35,15 +44,15 @@ run "no_allow_rule_uses_wildcards" {
   }
 }
 
-run "data_tier_accepts_only_the_app_tier" {
+run "data_tier_accepts_only_the_app_runtime" {
   command = plan
 
   assert {
-    condition = [
+    condition = toset([
       for r in module.segment["data"].rules : "${r.source}:${r.port}"
       if r.access == "Allow" && r.direction == "Inbound"
-    ] == ["10.20.1.0/24:1433"]
-    error_message = "Only the app subnet may reach the data tier, on the database port."
+    ]) == toset(["10.20.2.0/24:1433", "10.20.2.0/24:443"])
+    error_message = "Only the app runtime may reach the data tier, for SQL and Key Vault."
   }
 
   assert {

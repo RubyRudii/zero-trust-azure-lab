@@ -12,6 +12,19 @@ resource "azurerm_subnet" "this" {
 
   # By default, private endpoints ignore security groups. This makes them obey.
   private_endpoint_network_policies = "Enabled"
+
+  dynamic "delegation" {
+    for_each = var.delegation == null ? [] : [var.delegation]
+
+    content {
+      name = "delegation"
+
+      service_delegation {
+        name    = delegation.value
+        actions = ["Microsoft.Network/virtualNetworks/subnets/action"]
+      }
+    }
+  }
 }
 
 resource "azurerm_network_security_group" "this" {

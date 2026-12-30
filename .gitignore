@@ -8,3 +8,5 @@ crash*.log
 # Real variable values stay local; the .example file is committed.
 *.tfvars
 !*.tfvars.example
+
+node_modules/

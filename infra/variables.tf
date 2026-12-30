@@ -41,10 +41,16 @@ variable "address_spaces" {
   }
 }
 
-variable "database_port" {
-  description = "The only port the app tier may use to reach the data tier. 1433 is Azure SQL; 5432 is PostgreSQL."
-  type        = number
-  default     = 1433
+variable "setup_ip" {
+  description = "Your public IPv4 address, set only while deploying the app. Opens the web app and SQL server to this one address. Leave null to keep everything private."
+  type        = string
+  default     = null
+
+  # Azure SQL treats 0.0.0.0 as "allow every Azure customer", so it is refused.
+  validation {
+    condition     = var.setup_ip == null || (can(cidrhost("${var.setup_ip}/32", 0)) && var.setup_ip != "0.0.0.0")
+    error_message = "Use a single IPv4 address, such as 203.0.113.7."
+  }
 }
 
 variable "tags" {
