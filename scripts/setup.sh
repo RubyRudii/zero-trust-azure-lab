@@ -25,7 +25,9 @@ close_access() {
   echo "Closing public access..."
   if ! tf apply -input=false -auto-approve; then
     echo "WARNING: public access may still be open to your IP." >&2
-    echo "Run this now: terraform -chdir=infra apply" >&2
+    echo "Fix the error above, then run: terraform -chdir=infra apply" >&2
+    echo "Or remove the whole lab: terraform -chdir=infra destroy" >&2
+    exit 1
   fi
 }
 
@@ -37,12 +39,17 @@ cp -R app "$package/app"
 my_ip=$(curl -4fsS https://api.ipify.org)
 echo "Terraform will open access to $my_ip only. Review the plan before approving."
 tf init -input=false
-if ! tf apply -var "setup_ip=$my_ip"; then
-  echo "Nothing was deployed, or the deployment stopped partway." >&2
-  echo "If you approved the plan, run 'terraform -chdir=infra destroy' or fix the error and rerun." >&2
-  exit 1
+tf plan -input=false -var "setup_ip=$my_ip" -out "$package/lab.tfplan"
+
+read -rp "Type yes to deploy this plan: " answer
+if [[ $answer != yes ]]; then
+  echo "Nothing was deployed."
+  exit 0
 fi
+
+# Set before anything opens, so a deployment that stops partway is closed too.
 trap 'rm -rf "$package"; close_access' EXIT
+tf apply -input=false "$package/lab.tfplan"
 
 echo "Giving the app read access to one table..."
 retry 6 sqlcmd -b \
