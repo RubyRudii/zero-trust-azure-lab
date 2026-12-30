@@ -42,7 +42,7 @@ Resources inside the same subnet also cannot reach each other. Azure's own platf
 - **App and data are peered directly.** A textbook hub-and-spoke design sends this traffic through a firewall in the hub. Azure Firewall costs too much for a personal lab, so security groups do the filtering. The tradeoff is no central traffic inspection.
 - **Private endpoints obey security groups.** Azure skips them by default, which would leave a gap when the database arrives in phase 2.
 
-## Threat model
+## Threat model!!!
 
 | Threat | Control in this phase | Not covered yet |
 |---|---|---|
